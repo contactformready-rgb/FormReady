@@ -17,8 +17,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
+      # The GitHub build machine already has the Android SDK installed (ANDROID_HOME).
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build the app
