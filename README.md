@@ -11,3 +11,10 @@ Live site: https://getformready.in (served by GitHub Pages from this branch).
 - `og.png` — link preview image for WhatsApp and social media
 - `CNAME` — tells GitHub Pages to serve getformready.in
 - `tools/make_site.py` — rebuilds `index.html` from the FormReady source page
+
+## Android app
+
+`android/` holds the Android app. Every change there makes GitHub build a new
+APK: open the **Actions** tab → latest **Build APK** run → download
+**FormReady-apk**. The app opens the live site and falls back to its built-in
+copy offline.
