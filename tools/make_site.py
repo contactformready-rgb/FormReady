@@ -19,7 +19,7 @@ DESC = ('Free help for Indian exam and government forms: check eligibility, exam
         'resize photos and signatures to the exact KB, make certificate PDFs, and tick off every document. '
         'Works on your phone; nothing is uploaded.')
 
-rep("const SITE_URL='';", f"const SITE_URL='{SITE}';")
+s = s.replace("const SITE_URL='';", f"const SITE_URL='{SITE}';")
 rep('<title>FormReady</title>', f'''<title>FormReady — exam and government forms, done right</title>
 <meta name="description" content="{DESC}">
 <link rel="canonical" href="{SITE}/">
