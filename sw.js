@@ -1,7 +1,7 @@
 // FormReady offline support.
 // The page itself: try the network first so weekly fact updates show up, fall back to the saved copy offline.
 // Everything else (icons, pdf.js, fonts): use the saved copy if there is one.
-const CACHE = 'formready-v1';
+const CACHE = 'formready-v2';
 const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/favicon.svg'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const isPage = req.mode === 'navigate' || (url.origin === location.origin && (url.pathname === '/' || url.pathname.endsWith('.html')));
   if (isPage) {
-    e.respondWith(fetch(req).then(r => {
+    // cache: 'no-cache' makes the browser re-check with the server, so updates show at once.
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put('/', copy));
       return r;
