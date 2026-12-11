@@ -1,0 +1,34 @@
+name: Rebuild guide pages
+
+# Regenerates the /guides pages and sitemap.xml whenever the main page changes,
+# so sizes, fees and dates on the guides always match the tool.
+on:
+  push:
+    branches: [main]
+    paths: [index.html, tools/make_pages.js]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guides
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/make_pages.js
+      - name: Commit if anything changed
+        run: |
+          git config user.name "FormReady"
+          git config user.email "contactformready@gmail.com"
+          git add -A -- . ':!android' ':!.github'
+          if git diff --cached --quiet; then echo "Guides already up to date"; exit 0; fi
+          git commit -m "Rebuild guide pages from index.html"
+          git push
