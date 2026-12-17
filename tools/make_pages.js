@@ -310,13 +310,13 @@ for (const c of C) {
   const cut = c.cut || {};
   const ages = (cut.age || []).map(([a, b]) => [esc(a), esc(b)]);
   const quals = (cut.q || []).map(([a, b]) => [esc(a), esc(b)]);
-  const next = c.e.find(([, a]) => a && a >= TODAY);
+  const next = c.e.find(([, a, b]) => a && (b || a) >= TODAY), now = next && next[1] <= TODAY;
   page({
     slug: S.exam(k), cat: 'Exam dates, age limit and cut-off', label: `${E.short} exam date, age limit and cut-off`,
     title: `${E.short} Exam Date, Age Limit and Cut-off | FormReady`,
     desc: `${c.n} dates, age limit by category${ages.length ? ` (${strip(ages[0][0])}: ${strip(ages[0][1])})` : ''}, qualifying marks and key rules, in one place.`,
     h1: `${c.n}: dates, age limit and cut-off`, crumb: `${E.short} dates and age limit`,
-    answer: next ? `<b>Next:</b> ${esc(next[0])}, ${rng(next[1], next[2])}. Conducted by ${esc(c.by)}.` : `Conducted by ${esc(c.by)}. Dates for the next cycle are awaited.`,
+    answer: next ? `<b>${now ? 'On now' : 'Next'}:</b> ${esc(next[0])}, ${rng(next[1], next[2])}. Conducted by ${esc(c.by)}.` : `Conducted by ${esc(c.by)}. Dates for the next cycle are awaited.`,
     meta: metaLine(c.by + ' calendar'),
     cta: { href: `/#exam-${k}`, label: `Open the ${E.short} exam guide`, short: 'Exam guide' },
     body: `  <h2>Key dates</h2>\n${table(['Event', 'Date'], ev)}\n  <p class="note">Dates marked by the exam body as tentative can move. The <a href="${esc(c.url)}" rel="nofollow noopener">official site</a> always wins.</p>`
@@ -326,7 +326,7 @@ for (const c of C) {
       + `\n  <p>Check whether your age, category and marks qualify for ${esc(E.short)} and 13 other exams with the <a href="/#eligible">eligibility checker</a>.</p>`,
     faq: [
       ...(ages.length ? [[`What is the age limit for ${E.short}?`, ages.map(([a, b]) => `${strip(a)}: ${strip(b)}`).join('; ') + '.']] : []),
-      ...(next ? [[`When is the next ${E.short} date?`, `${strip(next[0])}: ${rng(next[1], next[2])}.`]] : []),
+      ...(next ? [[now ? `What is happening now for ${E.short}?` : `When is the next ${E.short} date?`, `${strip(next[0])}: ${rng(next[1], next[2])}.`]] : []),
       ...(quals.length ? [[`What is the qualifying cut-off for ${E.short}?`, quals.map(([a, b]) => `${strip(a)}: ${strip(b)}`).join('; ') + '.']] : []),
     ],
     related: rel(k),
