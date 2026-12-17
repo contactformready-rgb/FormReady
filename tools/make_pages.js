@@ -277,18 +277,28 @@ const CATS = [['General (UR)', { c: 'gen', g: 'm' }], ['General, female', { c: '
 const base = { pwd: false, esm: false, papers: 1, late: false, bpl: false, subj: 3 };
 for (const k in EXAMS) {
   const E = EXAMS[k], fx = FX.find(f => f.id === E.fx); if (!fx) continue;
-  const r = CATS.map(([l, o]) => [l, fx.calc({ ...base, ...o })]).filter(([l, x], i, all) => !(l === 'General, female' || l === 'Ex-serviceman') || x.fee !== all[0][1].fee);
-  const gen = r[0][1];
+  const r = CATS.map(([l, o]) => [l, fx.calc({ ...base, ...o })]).filter(([l, x], i, all) => l !== 'Ex-serviceman' || x.fee !== all[0][1].fee);
+  const gen = r[0][1], of = l => r.find(([n]) => n === l)[1], fem = of('General, female'), obc = of('OBC-NCL'), sc = of('SC'), st = of('ST');
+  const money = x => x.fee ? inr(x.fee) : 'Free';
+  const why = x => x.why ? ` ${esc(x.why)}` : '';
+  // group the categories people search for by what they pay: "General ₹1,000, OBC ₹900, SC/ST ₹800"
+  const grp = [['General', gen], ['Female', fem], ['OBC', obc], ['SC', sc], ['ST', st]].reduce((g, [l, x]) => { const h = g.find(y => y[0] === money(x)); h ? h[1].push(l) : g.push([money(x), [l]]); return g; }, []);
+  const short = grp.map(([m, l]) => `${l.join('/')} ${m}`).join(', ');
+  const old = /2026/.test(fx.src) && !/2027/.test(fx.src);
+  const anyFree = r.some(([, x]) => !x.fee);
   page({
     slug: S.fee(k), cat: 'Application fee', label: `${E.short} application fee`,
-    title: `${E.short} Application Fee ${YEAR}: Category-wise | FormReady`,
-    desc: `${E.short} application fee: ${inr(gen.fee)} for General. ${fx.free} Category-wise table and a fee calculator.`,
-    h1: `${fx.n}: application fee (${YEAR})`, crumb: `${E.short} fee`,
-    answer: `<b>General category:</b> ${inr(gen.fee)}. ${esc(fx.free)}`, meta: metaLine(fx.src),
+    title: `${E.short} Form Fee ${old ? 2026 : YEAR}: ${short}`,
+    desc: `${E.short} application form fee for General, OBC, EWS, SC, ST, PwBD and female candidates: ${short}. Full table and a free fee calculator.`,
+    h1: `${fx.n}: application form fee (${old ? '2026, latest checked' : YEAR})`, crumb: `${E.short} fee`,
+    answer: `<b>General category:</b> ${inr(gen.fee)}. ${esc(fx.free)}${old ? ' This is the 2026 fee, the latest we have checked.' : ''}`, meta: metaLine(fx.src),
     cta: { href: `/#fees/${fx.id}`, label: `Work out your exact ${E.short} fee`, short: 'Fee calculator' },
     body: `  <h2>Fee by category</h2>\n${table(['Category', 'Fee', 'Note'], r.map(([l, x]) => [esc(l), `<b>${inr(x.fee)}</b>`, esc(x.why || '')]))}
   <p class="note">Fees are per application, for candidates in India. GST and bank charges may be added. Fees can change with each notification, so check the notice before you pay.</p>`,
-    faq: [[`What is the ${E.short} application fee for General category?`, `${inr(gen.fee)}. ${esc(gen.why || '')}`], [`Who doesn't pay the ${E.short} fee?`, esc(fx.free)], [`Is the ${E.short} application fee refundable?`, /refund/i.test(JSON.stringify(r)) ? esc(r.map(x => x[1].why).find(w => /refund/i.test(w))) : 'Usually not. Once paid, the fee is not refunded unless the notification says so.']],
+    faq: [[`What is the ${E.short} application fee for General category?`, `${inr(gen.fee)}. ${esc(gen.why || '')}`], [`What is the ${E.short} form fee for female candidates?`, fem.fee === 0 ? `Women pay nothing.${why(fem)}` : fem.fee < gen.fee ? `${inr(fem.fee)} for women in the General category.${why(fem)}` : `${inr(fem.fee)} for women in the General category, the same as men. Women in other categories pay the fee for their category.`],
+      [`What is the ${E.short} form fee for OBC?`, `${obc.fee ? inr(obc.fee) : 'Nothing'}${obc.fee === gen.fee ? ', the same as General' : ''}.${why(obc)}`],
+      [`What is the ${E.short} form fee for SC and ST?`, sc.fee === st.fee ? `${sc.fee ? inr(sc.fee) : 'Nothing'}.${why(sc)}` : `${money(sc)} for SC and ${money(st)} for ST.`],
+      [anyFree ? `Who doesn't pay the ${E.short} fee?` : `Who pays a lower ${E.short} fee?`, esc(fx.free)], [`Is the ${E.short} application fee refundable?`, /refund/i.test(JSON.stringify(r)) ? esc(r.map(x => x[1].why).find(w => /refund/i.test(w))) : 'Usually not. Once paid, the fee is not refunded unless the notification says so.']],
     related: rel(k),
   });
 }
