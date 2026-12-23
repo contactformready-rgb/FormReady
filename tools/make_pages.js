@@ -93,13 +93,25 @@ const pages = [];           // {slug,title,desc,cat,label}
 const hub = {};             // category -> [{slug,label}]
 
 // ---------- page shell ----------
-function page({ slug, title, desc: d0, h1, crumb, cat, label, answer, meta, cta, body, faq = [], related = [] }) {
+// Interface text for guide pages in languages other than English (facts are filled in from the data).
+const UI = {
+  en: { home: 'Home', guides: 'Guides', open: 'Open the free tool', trust: 'Free · works on your phone · nothing is uploaded', faq: 'Common questions', box: '<b>Do it in a minute.</b> FormReady checks the size, fixes it and saves the file on your phone.', rel: 'Related guides', all: 'All guides', elig: 'Am I eligible?', cal: 'Exam calendar',
+    foot: c => `Independent tool, not affiliated with any exam body or government department. Sizes, dates and fees are taken from public notifications${c ? `, checked on ${c}` : ''}. Rules change with each notification; the official notice for your exam always wins.` },
+  hi: { home: 'होम', guides: 'गाइड', open: 'मुफ़्त टूल खोलें', trust: 'मुफ़्त · फ़ोन पर चलता है · कुछ भी अपलोड नहीं होता', faq: 'आम सवाल', box: '<b>एक मिनट में करें।</b> FormReady आपकी फ़ीस, फ़ोटो और दस्तावेज़ जाँचता है और फ़ाइल आपके फ़ोन पर ही सेव करता है।', rel: 'जुड़ी हुई गाइड (अंग्रेज़ी में)', all: 'सभी गाइड', elig: 'क्या मैं पात्र हूँ?', cal: 'परीक्षा कैलेंडर',
+    foot: c => `स्वतंत्र टूल, किसी परीक्षा संस्था या सरकारी विभाग से जुड़ा नहीं। फ़ीस, तारीख़ें और साइज़ सार्वजनिक अधिसूचनाओं से लिए गए हैं${c ? `, ${hiDate(c)} को जाँचे गए` : ''}। हर अधिसूचना के साथ नियम बदल सकते हैं; आपकी परीक्षा की आधिकारिक सूचना ही मान्य है।` },
+};
+const LNAME = { en: 'English', hi: 'हिन्दी' };
+const HIMON = { Jan: 'जनवरी', Feb: 'फ़रवरी', Mar: 'मार्च', Apr: 'अप्रैल', May: 'मई', Jun: 'जून', Jul: 'जुलाई', Aug: 'अगस्त', Sep: 'सितंबर', Oct: 'अक्टूबर', Nov: 'नवंबर', Dec: 'दिसंबर' };
+const hiDate = t => String(t).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => HIMON[m]);
+
+function page({ slug, title, desc: d0, h1, crumb, cat, label, answer, box, meta, cta, body, faq = [], related = [], lang = 'en', alt = null }) {
   const desc = cap(d0);
   const url = `${SITE}/${slug}/`;
+  const U = UI[lang];
   const ld = [{
     '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'FormReady', item: SITE + '/' },
-      { '@type': 'ListItem', position: 2, name: 'Guides', item: SITE + '/guides/' },
+      { '@type': 'ListItem', position: 2, name: U.guides, item: SITE + '/guides/' },
       { '@type': 'ListItem', position: 3, name: crumb, item: url }]
   }];
   if (faq.length) ld.push({
@@ -107,18 +119,20 @@ function page({ slug, title, desc: d0, h1, crumb, cat, label, answer, meta, cta,
     mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: strip(q), acceptedAnswer: { '@type': 'Answer', text: strip(a) } }))
   });
   const rel = related.filter(r => r && r.slug !== slug);
+  const alts = alt ? Object.entries(alt) : [];
   const html = `<!DOCTYPE html>
-<html lang="en-IN">
+<html lang="${lang}-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#16296a">
+${alts.map(([l, s]) => `<link rel="alternate" hreflang="${l}" href="${SITE}/${s}/">\n`).join('')}${alts.length ? `<link rel="alternate" hreflang="x-default" href="${SITE}/${alt.en}/">\n` : ''}<meta name="theme-color" content="#16296a">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="${lang}_IN">
 <meta property="og:site_name" content="FormReady">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
@@ -131,23 +145,23 @@ function page({ slug, title, desc: d0, h1, crumb, cat, label, answer, meta, cta,
 <body>
 <header class="gh"><div class="gw">
   <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt=""><span>FormReady</span></a>
-  <a class="hbtn" href="${cta.href}">${esc(cta.short || 'Open the free tool')}</a>
+  <a class="hbtn" href="${cta.href}">${esc(cta.short || U.open)}</a>
 </div></header>
 <main class="gw gm">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/guides/">Guides</a> › <span>${esc(crumb)}</span></nav>
-  <h1>${esc(h1)}</h1>
-  <p class="answer">${answer}</p>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/">${U.home}</a> › <a href="/guides/">${U.guides}</a> › <span>${esc(crumb)}</span></nav>
+${alts.length ? `  <p class="lsw" aria-label="Language">${alts.map(([l, s]) => l === lang ? `<span aria-current="page" lang="${l}">${LNAME[l]}</span>` : `<a href="/${s}/" lang="${l}" hreflang="${l}">${LNAME[l]}</a>`).join('')}</p>\n` : ''}  <h1>${esc(h1)}</h1>
+${box ? box : `  <p class="answer">${answer}</p>`}
   <p class="meta">${meta}</p>
   <a class="cta" href="${cta.href}">${esc(cta.label)} <span aria-hidden="true">→</span></a>
-  <p class="trust">Free · works on your phone · nothing is uploaded</p>
+  <p class="trust">${U.trust}</p>
 ${body}
-${faq.length ? `  <h2>Common questions</h2>\n  <div class="faq">${faq.map(([q, a]) => `\n    <h3>${q}</h3>\n    <p>${a}</p>`).join('')}\n  </div>` : ''}
-  <div class="cta-box"><p><b>Do it in a minute.</b> FormReady checks the size, fixes it and saves the file on your phone.</p><a class="cta" href="${cta.href}">${esc(cta.label)} <span aria-hidden="true">→</span></a></div>
-${rel.length ? `  <h2>Related guides</h2>\n  <ul class="rel">${rel.map(r => `<li><a href="/${r.slug}/">${esc(r.label)}</a></li>`).join('')}</ul>` : ''}
+${faq.length ? `  <h2>${U.faq}</h2>\n  <div class="faq">${faq.map(([q, a]) => `\n    <h3>${q}</h3>\n    <p>${a}</p>`).join('')}\n  </div>` : ''}
+  <div class="cta-box"><p>${U.box}</p><a class="cta" href="${cta.href}">${esc(cta.label)} <span aria-hidden="true">→</span></a></div>
+${rel.length ? `  <h2>${U.rel}</h2>\n  <ul class="rel">${rel.map(r => `<li><a href="/${r.slug}/">${esc(r.label)}</a></li>`).join('')}</ul>` : ''}
 </main>
 <footer class="gf"><div class="gw">
-  <p><a href="/">FormReady</a> · <a href="/guides/">All guides</a> · <a href="/#eligible">Am I eligible?</a> · <a href="/#calendar">Exam calendar</a></p>
-  <p>Independent tool, not affiliated with any exam body or government department. Sizes, dates and fees are taken from public notifications${CHECKED ? `, checked on ${CHECKED}` : ''}. Rules change with each notification; the official notice for your exam always wins.</p>
+  <p><a href="/">FormReady</a> · <a href="/guides/">${U.all}</a> · <a href="/#eligible">${U.elig}</a> · <a href="/#calendar">${U.cal}</a></p>
+  <p>${U.foot(CHECKED)}</p>
 </div></footer>
 </body>
 </html>
@@ -156,10 +170,10 @@ ${rel.length ? `  <h2>Related guides</h2>\n  <ul class="rel">${rel.map(r => `<li
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
   pages.push({ slug, title });
-  (hub[cat] = hub[cat] || []).push({ slug, label });
+  if (lang === 'en') (hub[cat] = hub[cat] || []).push({ slug, label });
 }
 const metaLine = (source) => `${CHECKED ? `Checked on ${CHECKED}` : ''}${source ? ` · Source: ${esc(source)}` : ''}`;
-const table = (head, rows) => `  <div class="tw"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (head, rows, cls = '') => `  <div class="tw${cls ? ' ' + cls : ''}"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${c}</th>` : `<td data-l="${esc(head[i])}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 // ---------- slugs used for cross-links ----------
 const S = {
@@ -286,6 +300,7 @@ for (const k in EXAMS) {
   const short = grp.map(([m, l]) => `${l.join('/')} ${m}`).join(', ');
   const old = /2026/.test(fx.src) && !/2027/.test(fx.src);
   const anyFree = r.some(([, x]) => !x.fee);
+  if (k === 'upsc') { upscFeePages(E, fx, r, old); continue; }
   page({
     slug: S.fee(k), cat: 'Application fee', label: `${E.short} application fee`,
     title: `${E.short} Form Fee ${old ? 2026 : YEAR}: ${short}`,
@@ -300,6 +315,93 @@ for (const k in EXAMS) {
       [`What is the ${E.short} form fee for SC and ST?`, sc.fee === st.fee ? `${sc.fee ? inr(sc.fee) : 'Nothing'}.${why(sc)}` : `${money(sc)} for SC and ${money(st)} for ST.`],
       [anyFree ? `Who doesn't pay the ${E.short} fee?` : `Who pays a lower ${E.short} fee?`, esc(fx.free)], [`Is the ${E.short} application fee refundable?`, /refund/i.test(JSON.stringify(r)) ? esc(r.map(x => x[1].why).find(w => /refund/i.test(w))) : 'Usually not. Once paid, the fee is not refunded unless the notification says so.']],
     related: rel(k),
+  });
+}
+
+// UPSC fee: the most-searched fee page gets an answer-first box, a snippet that states the fee,
+// and a Hindi version. Every amount comes from FX; if the fee rules change shape, it falls back.
+function upscFeePages(E, fx, r, old) {
+  const k = 'upsc', yr = old ? 2026 : YEAR;
+  const calc = o => fx.calc({ ...base, ...o });
+  const MC = [['gen', 'General'], ['obc', 'OBC'], ['ews', 'EWS'], ['sc', 'SC'], ['st', 'ST']];
+  const men = MC.map(([c, l]) => [l, calc({ c, g: 'm' })]);
+  const womenFee = [...new Set(MC.map(([c]) => calc({ c, g: 'f' }).fee))];
+  const pwd = calc({ c: 'gen', g: 'm', pwd: true });
+  const paidFees = [...new Set(men.filter(([, x]) => x.fee).map(([, x]) => x.fee))];
+  const paid = men.filter(([, x]) => x.fee).map(([l]) => l), freeMen = men.filter(([, x]) => !x.fee).map(([l]) => l);
+  const gen = men[0][1];
+  // the box below is written for "one fee for some men, free for everyone else"
+  if (paidFees.length !== 1 || womenFee.length !== 1 || womenFee[0] !== 0 || pwd.fee !== 0) throw new Error('UPSC fee rules changed shape: update upscFeePages() in tools/make_pages.js');
+  const fee = inr(paidFees[0]);
+  const ev = (C.find(c => c.id === k) || { e: [] }).e.find(([l, a]) => a && /appl/i.test(l));
+  const appl = ev ? rng(ev[1], ev[2]) : '';
+  const mains = /Mains fee of (₹[\d,]+)/.exec(gen.why || '');
+  const both = /prelims and mains/.test(fx.free);
+  const hiList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' और ' + a[a.length - 1];
+  const HICAT = { General: 'सामान्य', OBC: 'OBC', EWS: 'EWS', SC: 'SC', ST: 'ST' };
+  const alt = { en: S.fee(k), hi: 'hi/' + S.fee(k) };
+
+  // ----- English -----
+  const enPaid = `${list(paid)} men`, enFree = `All women, and ${list(freeMen.concat('PwBD'))} candidates`;
+  const boxEn = `  <div class="feebox" role="region" aria-label="UPSC fee at a glance">
+    <div class="fb-row"><span class="fb-amt">${fee}</span><span class="fb-who"><b>${enPaid}</b>Prelims application fee</span></div>
+    <div class="fb-row fb-free"><span class="fb-amt">Free</span><span class="fb-who"><b>${enFree}</b>${both ? 'No fee at prelims or mains' : 'No prelims fee'}</span></div>
+    <p class="fb-more">${mains ? `Mains: ${mains[1]} later, only if you clear prelims. ` : ''}${appl ? `Apply and pay: <b>${appl}</b> (UPSC calendar).` : ''}</p>
+  </div>`;
+  const enFaq = [
+    [`What is the UPSC exam fee for ${yr}?`, `${fee} for ${enPaid}. ${enFree} pay nothing.${mains ? ` A mains fee of ${mains[1]} is due later, only if you clear prelims.` : ''}`],
+    [`What is the UPSC fee for male candidates?`, `${fee} for ${list(paid)} men. ${list(freeMen.concat('PwBD'))} men pay nothing.`],
+    [`What is the UPSC application fee for General category?`, `${fee} for General men. General women pay nothing.${mains ? ` ${esc(gen.why)}` : ''}`],
+    [`What is the UPSC form fee for female candidates?`, `Women pay nothing, in every category.${both ? ' This applies at prelims and at mains.' : ''}`],
+    [`What is the UPSC form fee for OBC?`, `${inr(calc({ c: 'obc', g: 'm' }).fee)} for OBC men, the same as General. OBC women pay nothing.`],
+    [`What is the UPSC form fee for SC and ST?`, `Nothing. SC and ST candidates are exempt.`],
+    [`Is the UPSC application fee refundable?`, 'Usually not. Once paid, the fee is not refunded unless the notification says so.'],
+  ];
+  page({
+    slug: S.fee(k), cat: 'Application fee', label: `${E.short} application fee`, alt,
+    title: `UPSC Exam Fee ${yr}: ${fee} ${paid.join('/')} Men, Women Free`,
+    desc: `UPSC CSE ${yr} form fee: ${fee} for ${list(paid)} men. All women, ${list(freeMen.concat('PwBD'))} pay nothing.${mains ? ` Mains ${mains[1]} later.` : ''}${appl ? ` Apply ${appl}.` : ''}`,
+    h1: `UPSC exam fee ${yr} (Civil Services)`, crumb: `${E.short} fee`,
+    box: boxEn, meta: metaLine(fx.src),
+    cta: { href: `/#fees/${fx.id}`, label: `Work out your exact ${E.short} fee`, short: 'Fee calculator' },
+    body: `  <h2>Fee by category</h2>\n${table(['Category', 'Fee', 'Note'], r.map(([l, x]) => [esc(l), `<b>${inr(x.fee)}</b>`, esc(x.why || '')]), 'stk')}
+  <p class="note">Fees are per application, for candidates in India. GST and bank charges may be added. Fees can change with each notification, so check the notice before you pay.</p>`,
+    faq: enFaq, related: rel(k),
+  });
+
+  // ----- Hindi (हिन्दी) -----
+  const HIWHY = { 'Mains fee of ₹200 later, if you clear prelims.': 'प्रीलिम्स पास करने पर बाद में मेन्स की फ़ीस ₹200।', 'Exempt: women, SC, ST and PwBD pay no fee.': 'छूट: महिलाएँ, SC, ST और PwBD कोई फ़ीस नहीं देते।' };
+  const HIROW = { 'General (UR)': 'सामान्य (UR)', 'General, female': 'सामान्य, महिला', 'OBC-NCL': 'OBC-NCL', EWS: 'EWS', SC: 'SC', ST: 'ST', PwBD: 'PwBD (दिव्यांग)', 'Ex-serviceman': 'पूर्व सैनिक' };
+  const hiInr = n => n === 0 ? 'मुफ़्त' : inr(n);
+  for (const [l, x] of r) if (x.why && !HIWHY[x.why]) console.warn('No Hindi for fee note:', x.why);
+  const hiPaid = `${hiList(paid.map(c => HICAT[c]))} वर्ग के पुरुष`, hiPaidFor = `${hiList(paid.map(c => HICAT[c]))} वर्ग के पुरुषों के लिए`, hiFree = `सभी महिलाएँ, साथ ही ${hiList(freeMen.concat('PwBD'))} उम्मीदवार`;
+  const hiAppl = hiDate(appl), hiMains = mains ? `प्रीलिम्स पास करने पर बाद में मेन्स की फ़ीस ${mains[1]}।` : '';
+  const boxHi = `  <div class="feebox" role="region" aria-label="UPSC फ़ीस एक नज़र में">
+    <div class="fb-row"><span class="fb-amt">${fee}</span><span class="fb-who"><b>${hiPaid}</b>प्रीलिम्स आवेदन फ़ीस</span></div>
+    <div class="fb-row fb-free"><span class="fb-amt">मुफ़्त</span><span class="fb-who"><b>${hiFree}</b>${both ? 'प्रीलिम्स और मेन्स, दोनों में कोई फ़ीस नहीं' : 'प्रीलिम्स में कोई फ़ीस नहीं'}</span></div>
+    <p class="fb-more">${hiMains ? hiMains + ' ' : ''}${appl ? `आवेदन और भुगतान: <b>${hiAppl}</b> (UPSC कैलेंडर)।` : ''}</p>
+  </div>`;
+  const hiFaq = [
+    [`UPSC ${yr} की परीक्षा फ़ीस कितनी है?`, `${hiPaidFor} ${fee}। ${hiFree} कोई फ़ीस नहीं देते।${hiMains ? ' ' + hiMains : ''}`],
+    [`पुरुष उम्मीदवारों के लिए UPSC फ़ीस कितनी है?`, `${hiPaidFor} ${fee}। ${hiList(freeMen.concat('PwBD'))} वर्ग के पुरुष कोई फ़ीस नहीं देते।`],
+    [`सामान्य (General) वर्ग के लिए UPSC फ़ीस कितनी है?`, `सामान्य वर्ग के पुरुषों के लिए ${fee}। सामान्य वर्ग की महिलाएँ कोई फ़ीस नहीं देतीं।`],
+    [`महिला उम्मीदवारों के लिए UPSC फ़ीस कितनी है?`, `किसी भी वर्ग की महिलाएँ कोई फ़ीस नहीं देतीं।${both ? ' यह छूट प्रीलिम्स और मेन्स, दोनों में है।' : ''}`],
+    [`OBC के लिए UPSC फ़ॉर्म फ़ीस कितनी है?`, `OBC पुरुषों के लिए ${inr(calc({ c: 'obc', g: 'm' }).fee)}, सामान्य वर्ग जितनी। OBC महिलाएँ कोई फ़ीस नहीं देतीं।`],
+    [`SC और ST के लिए UPSC फ़ीस कितनी है?`, `कोई फ़ीस नहीं। SC और ST उम्मीदवारों को पूरी छूट है।`],
+    [`क्या UPSC की आवेदन फ़ीस वापस मिलती है?`, 'आम तौर पर नहीं। एक बार भरी गई फ़ीस तभी वापस मिलती है जब अधिसूचना में ऐसा लिखा हो।'],
+  ];
+  const HIREL = { photo: 'UPSC फ़ोटो और हस्ताक्षर साइज़', documents: 'UPSC के ज़रूरी दस्तावेज़', fee: 'UPSC आवेदन फ़ीस', exam: 'UPSC परीक्षा तारीख़, आयु सीमा और कट-ऑफ़' };
+  page({
+    slug: alt.hi, cat: 'Application fee', label: 'UPSC आवेदन फ़ीस (हिन्दी)', lang: 'hi', alt,
+    title: `UPSC परीक्षा फ़ीस ${yr}: पुरुष ${fee}, महिलाएँ मुफ़्त`,
+    desc: `UPSC CSE ${yr} फ़ॉर्म फ़ीस: ${paid.join('/')} पुरुषों के लिए ${fee}। सभी महिलाएँ, ${hiList(freeMen.concat('PwBD'))} मुफ़्त।${mains ? ` मेन्स ${mains[1]} बाद में।` : ''}${appl ? ` आवेदन ${hiAppl}।` : ''}`,
+    h1: `UPSC परीक्षा फ़ीस ${yr} (सिविल सेवा)`, crumb: 'UPSC फ़ीस',
+    box: boxHi, meta: `${CHECKED ? `जाँच की तारीख़: ${hiDate(CHECKED)}` : ''} · स्रोत: ${esc(fx.src)}`,
+    cta: { href: `/#fees/${fx.id}`, label: 'अपनी सही UPSC फ़ीस जानें', short: 'फ़ीस कैलकुलेटर' },
+    body: `  <h2>वर्ग के अनुसार फ़ीस</h2>\n${table(['वर्ग', 'फ़ीस', 'नोट'], r.map(([l, x]) => [HIROW[l] || esc(l), `<b>${hiInr(x.fee)}</b>`, HIWHY[x.why] || '']), 'stk')}
+  <p class="note">फ़ीस हर आवेदन के लिए है, भारत में रहने वाले उम्मीदवारों के लिए। GST और बैंक शुल्क अलग से लग सकते हैं। हर अधिसूचना के साथ फ़ीस बदल सकती है, इसलिए भुगतान से पहले सूचना ज़रूर देखें।</p>`,
+    faq: hiFaq,
+    related: rel(k).map(x => ({ slug: x.slug, label: HIREL[(/-(photo|documents|fee|exam)/.exec(x.slug.replace('application-fee', 'fee')) || [])[1]] || x.label })),
   });
 }
 
@@ -417,7 +519,7 @@ const hubHtml = `<!DOCTYPE html>
 <main class="gw gm">
   <h1>Guides</h1>
   <p class="answer">Exact sizes, documents, fees and dates for Indian exam and government forms, each with a free tool to get it done.${CHECKED ? ` Checked on ${CHECKED}.` : ''}</p>
-${ORDER.filter(c => hub[c]).map(c => `  <h2>${esc(c)}</h2>\n  <ul class="rel">${hub[c].map(p => `<li><a href="/${p.slug}/">${esc(p.label)}</a></li>`).join('')}</ul>`).join('\n')}
+${ORDER.filter(c => hub[c]).map(c => `  <h2>${esc(c)}</h2>\n  <ul class="rel cols">${hub[c].map(p => `<li><a href="/${p.slug}/">${esc(p.label)}</a></li>`).join('')}</ul>`).join('\n')}
 </main>
 <footer class="gf"><div class="gw"><p><a href="/">FormReady</a> · Independent tool, not affiliated with any exam body or government department.</p></div></footer>
 </body>
@@ -463,8 +565,35 @@ mark{background:#fff1c9;padding:0 3px;border-radius:3px}
 .cta-box{margin:32px 0 0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}.cta-box p{margin:0 0 12px}
 .rel{padding-left:20px}.rel li{margin:6px 0}
 .gf{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}.gf .gw{padding:18px}
-@media (prefers-color-scheme:dark){:root{--ink:#e8ecf6;--mute:#9aa3bd;--line:#2a3658;--bg:#0e1424;--paper:#16203a;--blue:#8fa8ff}thead th{background:#1d2a4d}.cta{color:#0e1424}mark{background:#5a4510;color:#fff}}
-`);
+.crumb a{display:inline-block;padding:10px 0}.rel a{display:inline-block;padding:9px 0}.gf a{display:inline-block;padding:9px 0}
+:lang(hi) body,body:lang(hi){font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari","Nirmala UI",Roboto,sans-serif}
+.lsw{display:flex;gap:6px;margin:0 0 4px;font-size:15px}
+.lsw a,.lsw span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-weight:700}
+.lsw span{background:var(--deep);border-color:var(--deep);color:#fff}
+.feebox{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--sun);border-radius:14px;padding:6px 16px 12px;margin:0 0 10px}
+.fb-row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.fb-amt{font-size:28px;font-weight:800;line-height:1;color:var(--blue)}
+.fb-free .fb-amt{color:#137a43}
+.fb-who{font-size:15px;color:var(--mute);line-height:1.35}.fb-who b{display:block;font-size:18px;color:var(--ink);margin-bottom:2px}
+.fb-more{margin:10px 0 0;font-size:15px}
+@media (max-width:560px){
+  .gh .gw{min-height:54px}.hbtn{padding:11px 14px;font-size:14px}
+  .gm h1{font-size:26px;margin:4px 0 10px}
+  .cta{width:100%;justify-content:center;text-align:center}
+  .stk{background:none;border:0;border-radius:0;overflow:visible}
+  .stk table,.stk tbody,.stk tr,.stk th,.stk td{display:block;width:100%}
+  .stk thead{display:none}
+  .stk tr{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 8px}
+  .stk th,.stk td{border:0;padding:2px 0}
+  .stk tbody th{font-size:17px}
+  .stk td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font-size:14px}
+}
+@media (prefers-color-scheme:dark){:root{--ink:#e8ecf6;--mute:#9aa3bd;--line:#2a3658;--bg:#0e1424;--paper:#16203a;--blue:#8fa8ff}thead th{background:#1d2a4d}.cta{color:#0e1424}mark{background:#5a4510;color:#fff}.fb-free .fb-amt{color:#5fd796}.lsw span{background:#8fa8ff;border-color:#8fa8ff;color:#0e1424}}
+
+.cols{columns:2;column-gap:40px}.cols li{break-inside:avoid}
+@media (min-width:900px){body:has(.cols) .gw{max-width:1000px}}
+@media (max-width:640px){.cols{columns:1}}
+@media (max-width:560px){.gw{padding:0 16px}h2{margin-top:26px}}`);
 
 const urls = [['/', '1.0'], ['/guides/', '0.8'], ...pages.map(p => ['/' + p.slug + '/', '0.7'])];
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
